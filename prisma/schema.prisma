@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../db/promptlab.db"
+}
+
+// ─── Playground Sessions ──────────────────────────────────────────────────────
+
+model Session {
+  id        String    @id @default(uuid())
+  title     String    @default("New Session")
+  provider  String    @default("openai")
+  model     String    @default("gpt-4o-mini")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+
+  @@index([createdAt(sort: Desc)])
+  @@map("sessions")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  role      String   // "user" | "assistant" | "system"
+  content   String
+  tokens    Int      @default(0)
+  latency   Int      @default(0) // milliseconds
+  createdAt DateTime @default(now())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("messages")
+}
+
+// ─── Benchmark System ─────────────────────────────────────────────────────────
+
+model BenchmarkConfig {
+  id        String           @id @default(uuid())
+  name      String
+  prompt    String
+  createdAt DateTime         @default(now())
+  runs      BenchmarkRun[]
+
+  @@map("benchmark_configs")
+}
+
+model BenchmarkRun {
+  id          String           @id @default(uuid())
+  prompt      String
+  provider    String
+  model       String
+  response    String
+  tokensUsed  Int              @default(0)
+  latencyMs   Int              @default(0)
+  firstTokenMs Int             @default(0)
+  rating      Int?
+  createdAt   DateTime         @default(now())
+  configId    String
+  config      BenchmarkConfig  @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@index([configId])
+  @@index([provider])
+  @@index([model])
+  @@index([rating])
+  @@index([createdAt(sort: Desc)])
+  @@map("benchmark_runs")
+}
